@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#eef2fb">
+<title>Psst … eine Einladung!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --rot: #a8202a; --gruen: #23503a; --braun: #4a2f20; --gold: #c39a4a; --creme: #fffaf0;
+    --u: min(1vw, 0.5vh);
+    --skript: "Dancing Script", "Segoe Script", "Brush Script MT", cursive;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #eef2fb; }
+  body { background: url("img/start.jpg") right center / cover no-repeat fixed, #eef2fb; font-family: var(--serif); color: var(--braun); user-select: none; }
+
+  /* Film-Ebene: alle Videos teilen exakt denselben Bildausschnitt */
+  .film { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+  .film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right center;
+    opacity: 0; transition: opacity .18s linear; }
+  .film video.sichtbar { opacity: 1; transition: none; }
+  canvas.fx { position: fixed; inset: 0; pointer-events: none; }
+  #schnee { z-index: 5; }
+  #funken { z-index: 7; }
+  .buehne { position: relative; z-index: 2; margin: 0 auto; height: 100dvh; width: calc(100 * var(--u)); overflow: hidden; }
+
+  /* ---------- Start ---------- */
+  #start { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: calc(5 * var(--u)); transition: opacity .6s ease, transform .6s ease; }
+  #start.weg { opacity: 0; transform: scale(1.1); pointer-events: none; }
+  .fuer { font-family: var(--skript); font-size: calc(12 * var(--u)); color: var(--gruen); font-weight: 700;
+    text-shadow: 0 0 calc(3 * var(--u)) #fff, 0 0 calc(6 * var(--u)) #fff; }
+  .startknopf { width: calc(46 * var(--u)); height: calc(46 * var(--u)); border-radius: 50%; border: calc(1 * var(--u)) solid var(--gold);
+    background: radial-gradient(circle at 35% 30%, #fffdf6, #f6e6c2 70%, #e8cf98); cursor: pointer; padding: 0;
+    box-shadow: 0 0 calc(6 * var(--u)) rgba(255,215,120,.9), 0 0 calc(16 * var(--u)) rgba(255,230,160,.8);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(1 * var(--u));
+    animation: leuchten 2.2s ease-in-out infinite; }
+  .startknopf .symbol { font-size: calc(15 * var(--u)); line-height: 1; }
+  .startknopf .text { font-family: var(--sans); font-weight: 700; font-size: calc(5.2 * var(--u)); letter-spacing: .08em; text-transform: uppercase; color: var(--rot); }
+  .lockruf { font-family: var(--skript); font-size: calc(7.5 * var(--u)); color: var(--rot); font-weight: 700; text-align: center; line-height: 1.15;
+    text-shadow: 0 0 calc(3 * var(--u)) #fff, 0 0 calc(6 * var(--u)) #fff; }
+
+  /* ---------- Szene ---------- */
+  #szene { position: absolute; inset: 0; pointer-events: none; }
+  #szene > * { pointer-events: auto; }
+  .blase { position: absolute; left: calc(4 * var(--u)); width: calc(78 * var(--u)); top: calc(4 * var(--u)); height: calc(46 * var(--u)); z-index: 4;
+    transform: scale(0); transform-origin: 74% 100%; transition: transform .5s cubic-bezier(.3,1.6,.5,1);
+    filter: drop-shadow(0 calc(1.2 * var(--u)) calc(2.5 * var(--u)) rgba(80,50,30,.25)); }
+  .blase.da { transform: scale(1); }
+  .blase svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .blase .inhalt { position: absolute; left: 6%; right: 6%; top: 4%; height: 76%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .blase .klein { font-family: var(--skript); font-size: calc(6 * var(--u)); color: var(--gruen); line-height: 1; }
+  .blase .name { font-family: var(--skript); font-size: calc(12 * var(--u)); color: var(--gruen); font-weight: 700; line-height: 1.05; }
+  .blase .name .ausruf { font-family: var(--serif); font-weight: normal; font-size: .78em; margin-left: .07em; }
+  .blase .gross { font-family: var(--skript); font-size: calc(8 * var(--u)); color: var(--rot); font-weight: 700; line-height: 1.1; }
+  .blase .unterschrift { margin-top: calc(1.6 * var(--u)); padding-top: calc(1.2 * var(--u)); border-top: 1px solid rgba(195,154,74,.6);
+    font-family: var(--sans); font-size: calc(2.9 * var(--u)); letter-spacing: .22em; text-transform: uppercase; color: var(--braun); opacity: .8; }
+  .blase.spruch .gross, .blase.spruch .name, .blase.spruch .klein { display: none; }
+  .blase .spruchtext { display: none; font-family: var(--skript); font-size: calc(8.6 * var(--u)); color: var(--rot); font-weight: 700; line-height: 1.15; }
+  .blase.spruch .spruchtext { display: block; }
+
+  .unten { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 0 calc(3 * var(--u)) calc(3 * var(--u));
+    opacity: 0; transform: translateY(calc(10 * var(--u))); transition: opacity .6s, transform .6s; }
+  .unten.da { opacity: 1; transform: none; }
+  .tipp { text-align: center; font-family: var(--skript); font-size: calc(6.6 * var(--u)); font-weight: 700; color: var(--rot);
+    text-shadow: 0 0 calc(2 * var(--u)) #fff, 0 0 calc(4 * var(--u)) #fff, 0 0 calc(6 * var(--u)) #fff; margin-bottom: calc(1 * var(--u)); }
+  .geschenke { position: relative; display: flex; justify-content: space-around; align-items: flex-end; margin-bottom: calc(3 * var(--u)); }
+  .geschenke::before { content: ""; position: absolute; left: 4%; right: 4%; bottom: calc(5 * var(--u)); height: calc(16 * var(--u));
+    background: radial-gradient(ellipse at center, rgba(255,240,200,.85), rgba(255,240,200,0) 70%); z-index: -1; }
+  .geschenk { border: 0; background: none; padding: 0; cursor: pointer; width: calc(21 * var(--u));
+    display: flex; flex-direction: column; align-items: center; gap: calc(1.2 * var(--u)); }
+  .geschenk .box { width: 100%; animation: schweben2 5.5s ease-in-out infinite; }
+  .geschenk:nth-child(2) .box { animation-delay: -1.8s; }
+  .geschenk:nth-child(3) .box { animation-delay: -3.6s; }
+  .geschenk svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 calc(1.2 * var(--u)) calc(1.6 * var(--u)) rgba(60,40,20,.35)); }
+  .geschenk .label { font-family: var(--sans); font-size: calc(3.2 * var(--u)); letter-spacing: .24em; text-transform: uppercase;
+    color: var(--braun); font-weight: 600; padding: calc(.4 * var(--u)) calc(1.5 * var(--u)) calc(.6 * var(--u)); border-bottom: 1px solid var(--gold);
+    background: rgba(255,250,240,.75); border-radius: calc(1 * var(--u)) calc(1 * var(--u)) 0 0; }
+  .geschenk.geoeffnet .label { color: var(--gruen); }
+  .geschenk.geoeffnet .label::after { content: " ✓"; letter-spacing: 0; }
+
+  .steuerung { display: flex; gap: calc(2.5 * var(--u)); align-items: stretch; }
+  .knopf { background: rgba(255,250,240,.95); border: calc(.5 * var(--u)) solid var(--gold); border-radius: calc(4 * var(--u));
+    font-family: var(--sans); font-weight: 700; color: var(--gruen); cursor: pointer; display: flex; align-items: center; justify-content: center;
+    gap: calc(1.5 * var(--u)); font-size: calc(4.2 * var(--u)); padding: calc(2.2 * var(--u)) calc(3 * var(--u)); }
+  .knopf .ic { font-size: calc(7 * var(--u)); line-height: 1; }
+  .knopf.steuer { flex: 0 0 auto; min-width: calc(24 * var(--u)); color: var(--rot); }
+  .knopf.wa { flex: 1; color: #fff; background: #25a35a; border-color: #1e8a4b; text-decoration: none; white-space: nowrap; }
+  .knopf.wa .ic { font-size: calc(5.5 * var(--u)); }
+
+  /* Infofenster */
+  #fenster { position: fixed; inset: 0; z-index: 30; background: rgba(40,30,25,.45);
+    display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  #fenster.da { opacity: 1; pointer-events: auto; }
+  .panel { width: min(92vw, 46vh); background: var(--creme); border: calc(.8 * var(--u)) solid var(--gold); border-radius: calc(5 * var(--u));
+    padding: calc(8 * var(--u)) calc(7 * var(--u)); text-align: center; transform: scale(.6); transition: transform .4s cubic-bezier(.3,1.6,.5,1);
+    position: relative; box-shadow: 0 0 calc(10 * var(--u)) rgba(255,225,150,.7); }
+  #fenster.da .panel { transform: scale(1); }
+  .panel h2 { margin: 0 0 calc(3 * var(--u)); font-family: var(--skript); font-size: calc(14 * var(--u)); color: var(--rot); }
+  .panel p { margin: calc(2 * var(--u)) 0; font-size: calc(6.4 * var(--u)); line-height: 1.3; }
+  .panel .gross { font-size: calc(8.4 * var(--u)); font-weight: bold; color: var(--gruen); }
+  .panel .klein { font-family: var(--sans); font-size: calc(4.4 * var(--u)); color: var(--braun); }
+  .panel a.knopf { display: inline-flex; margin-top: calc(4 * var(--u)); text-decoration: none; font-size: calc(5.4 * var(--u)); padding: calc(3 * var(--u)) calc(6 * var(--u)); }
+  .zu { position: absolute; right: calc(3 * var(--u)); top: calc(2 * var(--u)); border: 0; background: none; font-size: calc(10 * var(--u)); color: var(--braun); cursor: pointer; }
+
+  @keyframes schweben2 { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(calc(-1.6 * var(--u))) rotate(1deg); } }
+  @keyframes leuchten { 0%,100% { transform: scale(1); box-shadow: 0 0 calc(6 * var(--u)) rgba(255,215,120,.9), 0 0 calc(16 * var(--u)) rgba(255,230,160,.8); }
+                        50% { transform: scale(1.06); box-shadow: 0 0 calc(9 * var(--u)) rgba(255,215,120,1), 0 0 calc(24 * var(--u)) rgba(255,230,160,.95); } }
+</style>
+</head>
+<body>
+<div class="film">
+  <video id="vRede" src="video/rede.mp4" poster="img/start.jpg" class="sichtbar" muted playsinline preload="auto"></video>
+  <video id="vLugen" src="video/lugen.mp4" muted playsinline preload="auto"></video>
+</div>
+<canvas id="schnee" class="fx"></canvas>
+<canvas id="funken" class="fx"></canvas>
+
+<div class="buehne">
+  <section id="start">
+    <div class="fuer" id="fuerText">Hallo du!</div>
+    <button class="startknopf" id="startknopf" aria-label="Start"><span class="symbol">🔔</span><span class="text">Hier tippen</span></button>
+    <div class="lockruf">Jemand möchte dir<br>etwas verraten …</div>
+  </section>
+
+  <section id="szene">
+    <div class="blase" id="blase">
+      <svg viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf7"/><stop offset="1" stop-color="#fbf1dc"/></linearGradient></defs>
+        <path d="M44 3 H156 C180 3 197 18 197 42 V58 C197 82 180 97 156 97 H152 Q158 108 172 117 Q146 113 132 97 H44 C20 97 3 82 3 58 V42 C3 18 20 3 44 3 Z"
+              fill="url(#bg)" stroke="#c39a4a" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+      </svg>
+      <div class="inhalt">
+        <div class="klein">Psst, hey</div>
+        <div class="name"><span id="blaseName">du</span><span class="ausruf">!</span></div>
+        <div class="gross">Bastian lädt dich ein!</div>
+        <div class="spruchtext" id="spruchtext"></div>
+        <div class="unterschrift">Oberwichtel Pimpernell</div>
+      </div>
+    </div>
+
+    <div class="unten" id="unten">
+      <div class="tipp">✨ Tipp die Geschenke an! ✨</div>
+      <div class="geschenke">
+        <button class="geschenk" data-info="wann"><div class="box"><svg viewBox="0 0 100 100">
+          <defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#c62f38"/><stop offset=".55" stop-color="#a71f28"/><stop offset="1" stop-color="#7f141c"/></linearGradient>
+                <linearGradient id="b1" x1="0" x2="1"><stop offset="0" stop-color="#f6dd92"/><stop offset=".5" stop-color="#d9b25a"/><stop offset="1" stop-color="#b78c36"/></linearGradient></defs>
+          <rect x="14" y="40" width="72" height="54" rx="3" fill="url(#g1)"/><rect x="9" y="29" width="82" height="16" rx="3" fill="#c93a42"/>
+          <rect x="45" y="29" width="10" height="65" fill="url(#b1)"/><rect x="9" y="29" width="82" height="4" rx="2" fill="#fff" opacity=".25"/>
+          <path d="M50 29 C36 9 20 14 30 26 C34 30 42 30 50 29 C58 30 66 30 70 26 C80 14 64 9 50 29 Z" fill="url(#b1)"/><circle cx="50" cy="29" r="4.5" fill="#e9c46a"/>
+        </svg></div><span class="label">Wann?</span></button>
+        <button class="geschenk" data-info="wo"><div class="box"><svg viewBox="0 0 100 100">
+          <defs><linearGradient id="g2" x1="0" x2="1"><stop offset="0" stop-color="#3b7d58"/><stop offset=".55" stop-color="#2b6347"/><stop offset="1" stop-color="#1d4632"/></linearGradient>
+                <linearGradient id="b2" x1="0" x2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".5" stop-color="#eadcc0"/><stop offset="1" stop-color="#cdb98f"/></linearGradient></defs>
+          <rect x="14" y="40" width="72" height="54" rx="3" fill="url(#g2)"/><rect x="9" y="29" width="82" height="16" rx="3" fill="#3f855e"/>
+          <rect x="45" y="29" width="10" height="65" fill="url(#b2)"/><rect x="9" y="29" width="82" height="4" rx="2" fill="#fff" opacity=".25"/>
+          <path d="M50 29 C36 9 20 14 30 26 C34 30 42 30 50 29 C58 30 66 30 70 26 C80 14 64 9 50 29 Z" fill="url(#b2)"/><circle cx="50" cy="29" r="4.5" fill="#f3e3c3"/>
+        </svg></div><span class="label">Wo?</span></button>
+        <button class="geschenk" data-info="was"><div class="box"><svg viewBox="0 0 100 100">
+          <defs><linearGradient id="g3" x1="0" x2="1"><stop offset="0" stop-color="#e2bb63"/><stop offset=".55" stop-color="#c99a3d"/><stop offset="1" stop-color="#a47a28"/></linearGradient>
+                <linearGradient id="b3" x1="0" x2="1"><stop offset="0" stop-color="#c8333c"/><stop offset=".5" stop-color="#a8202a"/><stop offset="1" stop-color="#7f141c"/></linearGradient></defs>
+          <rect x="14" y="40" width="72" height="54" rx="3" fill="url(#g3)"/><rect x="9" y="29" width="82" height="16" rx="3" fill="#e0b85c"/>
+          <rect x="45" y="29" width="10" height="65" fill="url(#b3)"/><rect x="9" y="29" width="82" height="4" rx="2" fill="#fff" opacity=".3"/>
+          <path d="M50 29 C36 9 20 14 30 26 C34 30 42 30 50 29 C58 30 66 30 70 26 C80 14 64 9 50 29 Z" fill="url(#b3)"/><circle cx="50" cy="29" r="4.5" fill="#c8333c"/>
+        </svg></div><span class="label">Was?</span></button>
+      </div>
+      <div class="steuerung">
+        <button class="knopf steuer" id="pause" aria-label="Pause"><span class="ic" id="pauseIc">⏸</span><span id="pauseTx">Pause</span></button>
+        <button class="knopf steuer" id="nochmal" aria-label="Nochmal"><span class="ic">↺</span>Nochmal</button>
+        <a class="knopf wa" id="whatsapp" target="_blank" rel="noopener"><span class="ic">💬</span>WhatsApp</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="fenster"><div class="panel" id="panel"></div></div>
+
+<script>
+/* ------------------------------------------------------------------ Daten */
+const KINDER = {
+  lt7k: ["Latif", "latif"],     an4q: ["André", "andre"],      va9m: ["Valentin", "valentin"],
+  ju3x: ["Juna", "juna"],       vi6r: ["Vincent", "vincent"],  ch2w: ["Charlotte", "charlotte"],
+  jo8p: ["Johanna", "johanna"], da5z: ["Darya", "darya"],      em7c: ["Emil", "emil"],
+  al4h: ["Alexander", "alexander"], ma9t: ["Marie", "marie"],  ba1g: ["Bastian", "bastian"],
+};
+const PARTY_START = new Date("2026-12-13T11:00:00+01:00");
+const ADRESSE = "Wilkau-Haßlauer Straße 2, 64347 Griesheim";
+const WHATSAPP = "491703150802";   // Bastians Papa Thorsten
+const SPRUECHE = ["Hihi, das kitzelt!", "Zipfel hoch und Mütze auf!", "Wo ist meine Michtelwütze … äh, Wichtelmütze?",
+                  "Ich zähl auf dich!", "Psst … nicht dem Rentier verraten!", "Ein echter Wichtel gibt nie auf!"];
+
+const $ = id => document.getElementById(id);
+const kind = KINDER[new URLSearchParams(location.search).get("k")] || null;
+if (kind) { $("fuerText").textContent = "Hallo " + kind[0] + "!"; $("blaseName").textContent = kind[0]; document.title = "Psst, " + kind[0] + "! Eine Einladung"; }
+$("whatsapp").href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(
+  "Hallo Thorsten, ich habe eine Frage zu Bastians Wichtel-Party" + (kind ? " (Einladung von " + kind[0] + ")" : "") + ": ");
+
+/* ------------------------------------------------------- Schnee + Funkeln */
+function leinwand(id) { const c = $(id), x = c.getContext("2d");
+  const g = () => { c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; }; g(); addEventListener("resize", g); return [c, x]; }
+const [cs, xs] = leinwand("schnee"), [cf, xf] = leinwand("funken");
+const flocken = Array.from({ length: 80 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 3, v: .0005 + Math.random() * .0014, w: Math.random() * 6 }));
+const funken = [];
+function stern(x, y, r, a) {
+  xf.save(); xf.translate(x, y); xf.globalAlpha = a;
+  const g = xf.createRadialGradient(0, 0, 0, 0, 0, r * 2.2); g.addColorStop(0, "rgba(255,248,220,1)"); g.addColorStop(1, "rgba(255,215,120,0)");
+  xf.fillStyle = g; xf.beginPath(); xf.arc(0, 0, r * 2.2, 0, 7); xf.fill(); xf.fillStyle = "rgba(255,250,230,1)"; xf.beginPath();
+  xf.moveTo(0, -r * 3); xf.quadraticCurveTo(r * .25, -r * .25, r * 3, 0); xf.quadraticCurveTo(r * .25, r * .25, 0, r * 3);
+  xf.quadraticCurveTo(-r * .25, r * .25, -r * 3, 0); xf.quadraticCurveTo(-r * .25, -r * .25, 0, -r * 3); xf.fill(); xf.restore();
+}
+function funkeln(x, y, n = 18, weit = 1) {
+  for (let i = 0; i < n; i++) { const w = Math.random() * 6.3, s = (1 + Math.random() * 3) * weit;
+    funken.push({ x: x * devicePixelRatio, y: y * devicePixelRatio, vx: Math.cos(w) * s, vy: Math.sin(w) * s - 1, r: (1.2 + Math.random() * 2) * devicePixelRatio, t: 0, d: 50 + Math.random() * 40 }); }
+}
+(function zeichnen() {
+  xs.clearRect(0, 0, cs.width, cs.height); xs.fillStyle = "rgba(255,255,255,.9)";
+  for (const f of flocken) { f.y += f.v; f.w += .01; if (f.y > 1.02) { f.y = -.02; f.x = Math.random(); }
+    xs.beginPath(); xs.arc((f.x + Math.sin(f.w) * .01) * cs.width, f.y * cs.height, f.r * devicePixelRatio, 0, 7); xs.fill(); }
+  xf.clearRect(0, 0, cf.width, cf.height);
+  if (Math.random() < .1) funken.push({ x: Math.random() * cf.width, y: Math.random() * cf.height * .85, vx: 0, vy: -.15, r: (1 + Math.random() * 1.8) * devicePixelRatio, t: 0, d: 70 + Math.random() * 60 });
+  for (let i = funken.length - 1; i >= 0; i--) { const p = funken[i]; p.t++; p.x += p.vx; p.y += p.vy; p.vy += .03; p.vx *= .97;
+    const a = Math.sin(Math.PI * p.t / p.d); if (p.t >= p.d) { funken.splice(i, 1); continue; } stern(p.x, p.y, p.r, a); }
+  requestAnimationFrame(zeichnen);
+})();
+
+/* ------------------------------------------------------------- Effekt-Toene */
+let ac;
+const tonStart = () => { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); };
+function glocke(start = 0, lautst = .16) {
+  if (!ac) return; const t0 = ac.currentTime + start;
+  [1568, 2093, 2637, 3136].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = t0 + i * .07;
+    o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lautst, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + 1.2);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 1.3); });
+}
+function zauber() { if (!ac) return; const t0 = ac.currentTime;
+  for (let i = 0; i < 6; i++) { const o = ac.createOscillator(), g = ac.createGain(), t = t0 + i * .045;
+    o.type = "sine"; o.frequency.value = 1800 + i * 260; g.gain.setValueAtTime(.07, t); g.gain.exponentialRampToValueAtTime(.0001, t + .5);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .55); } }
+function quieken() { if (!ac) return; const t0 = ac.currentTime;
+  for (let i = 0; i < 3; i++) { const o = ac.createOscillator(), g = ac.createGain(), t = t0 + i * .13;
+    o.type = "triangle"; o.frequency.setValueAtTime(1800, t); o.frequency.exponentialRampToValueAtTime(2600, t + .08);
+    g.gain.setValueAtTime(.1, t); g.gain.exponentialRampToValueAtTime(.0001, t + .1); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .11); } }
+
+/* ------------------------------- Ablauf: Rede-Video (erscheint, spricht, verschwindet) -> 2x um die Ecke lugen -> Ende
+   Rede-Video (Seedance, 15 s, Bild 0 und Endbild = leere Landschaft):
+   "Pst, HEY!" ab 0 s, Namensfenster 0,95-1,85 s, Satz ab 1,95 s (Originaltempo, nur die Pausen an die Gesten angepasst) */
+const vRede = $("vRede"), vLugen = $("vLugen");
+const ton = src => { const a = new Audio(src); a.preload = "auto"; return a; };
+const teile = [{ t: 0.0, a: ton("audio/psst_hey.mp3") }];
+if (kind) teile.push({ t: 0.95, a: ton("audio/name_" + kind[1] + ".mp3"), name: true });
+teile.push({ t: 1.95, a: ton("audio/satz_sd.mp3") });
+const LUG_PAUSEN = [4000, 6000];      // vor dem ersten und vor dem zweiten Lugen
+let phase = "start", pausiert = false, lugTimer = null, lugNr = 0;
+
+const VORLAUF = 0.08;     // Ton startet minimal frueher: gleicht die Anlaufzeit von play() aus
+function tonZurZeit() {   // Tonteile exakt zur Videozeit der Rede abspielen/anhalten
+  const ct = vRede.currentTime;
+  for (const p of teile) {
+    let t = p.t; if (p.name && isFinite(p.a.duration)) t += Math.max(0, (0.9 - p.a.duration) / 2);
+    const d = isFinite(p.a.duration) ? p.a.duration : 13;
+    if (ct >= t && ct < t + d) { if (p.a.paused && !vRede.paused) { p.a.currentTime = ct - t + VORLAUF; p.a.play().catch(() => {}); } }
+    else if (!p.a.paused) p.a.pause();
+  }
+}
+function takt() { if (phase === "rede" && !vRede.paused) { tonZurZeit(); requestAnimationFrame(takt); } }
+function alleToeneStopp() { teile.forEach(p => p.a.pause()); }
+
+function lugenPlanen() { clearTimeout(lugTimer); if (lugNr >= LUG_PAUSEN.length) { phase = "ende"; return; }
+  phase = "warten"; lugTimer = setTimeout(lugen, LUG_PAUSEN[lugNr]); }
+function lugen() { phase = "lugen"; lugNr++; vLugen.currentTime = 0;
+  vLugen.play().then(() => vLugen.classList.add("sichtbar")).catch(() => lugenPlanen()); }
+vLugen.addEventListener("ended", () => { vLugen.classList.remove("sichtbar"); lugenPlanen(); });   // Endbild = Endbild der Rede
+vRede.addEventListener("ended", () => { alleToeneStopp(); lugNr = 0; lugenPlanen(); });
+
+function rede() {
+  clearTimeout(lugTimer); vLugen.pause(); vLugen.classList.remove("sichtbar");
+  phase = "rede"; pausiert = false; knopfStatus(); alleToeneStopp();
+  vRede.currentTime = 0; vRede.play().then(() => requestAnimationFrame(takt)).catch(() => {});
+  setTimeout(() => { $("blase").classList.add("da"); $("unten").classList.add("da"); }, 600);
+}
+
+/* Pause / Weiter / Nochmal */
+function knopfStatus() { $("pauseIc").textContent = pausiert ? "▶" : "⏸"; $("pauseTx").textContent = pausiert ? "Weiter" : "Pause"; }
+$("pause").addEventListener("click", () => {
+  tonStart();
+  if (!pausiert) { pausiert = true;
+    if (phase === "rede") { vRede.pause(); alleToeneStopp(); } else if (phase === "lugen") vLugen.pause(); else clearTimeout(lugTimer); }
+  else { pausiert = false;
+    if (phase === "rede") vRede.play().then(() => requestAnimationFrame(takt)).catch(() => {});
+    else if (phase === "lugen") vLugen.play().catch(() => {}); else if (phase === "warten") lugenPlanen(); }
+  knopfStatus();
+});
+$("nochmal").addEventListener("click", () => { tonStart(); glocke(0, .1); rede(); });
+
+/* ------------------------------------------------------------- Start */
+$("startknopf").addEventListener("click", e => {
+  tonStart(); glocke(); funkeln(...mitte(e.currentTarget), 34, 1.7);
+  teile.forEach(p => { p.a.muted = true; p.a.play().then(() => { p.a.pause(); p.a.currentTime = 0; p.a.muted = false; })
+                                         .catch(() => { p.a.muted = false; }); });   // Tonteile im Klick-Moment freischalten (iPhone)
+  vLugen.play().then(() => { vLugen.pause(); vLugen.currentTime = 0; }).catch(() => {});   // Lug-Video freischalten (iPhone)
+  $("start").classList.add("weg");
+  setTimeout(rede, 350);
+});
+
+/* Sprechblase kurz mit einem Spruch fuellen */
+let spruchTimer;
+function sagen(text, dauer = 3200) { $("spruchtext").textContent = text; $("blase").classList.add("spruch", "da");
+  clearTimeout(spruchTimer); spruchTimer = setTimeout(() => $("blase").classList.remove("spruch"), dauer); }
+const mitte = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+
+document.querySelector(".tipp").addEventListener("click", () => { tonStart(); zauber(); document.querySelectorAll(".geschenk .box").forEach(b => funkeln(...mitte(b), 10)); });
+document.addEventListener("click", e => { if (phase === "start" || e.target.closest("button, a, #fenster")) return; tonStart(); zauber(); funkeln(e.clientX, e.clientY, 16); });
+
+/* Geschenke */
+const kalenderUrl = "data:text/calendar;charset=utf-8," + encodeURIComponent(["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Pimpernell//Wichtel//DE", "BEGIN:VEVENT",
+  "UID:bastian-geburtstag-2026@pimpernell", "DTSTAMP:20261120T120000Z", "DTSTART;TZID=Europe/Berlin:20261213T110000", "DTEND;TZID=Europe/Berlin:20261213T143000",
+  "SUMMARY:Bastians Geburtstag – Wichtel-Party", "LOCATION:" + ADRESSE.replace(/,/g, "\\,"),
+  "DESCRIPTION:Warme Sachen anziehen – wir sind draußen unterwegs!", "END:VEVENT", "END:VCALENDAR"].join("\r\n"));
+function countdownText() {
+  const ms = PARTY_START - new Date(); if (ms <= 0) return "Heute ist Wichtel-Tag!";
+  const t = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24;
+  return `Noch ${t} ${t === 1 ? "Tag" : "Tage"} und ${h} Stunden!`;
+}
+const INFOS = {
+  wann: () => `<h2>Wann?</h2><p class="gross">Sonntag,<br>13. Dezember 2026</p><p class="gross">11:00 – 14:30 Uhr</p><p class="klein">${countdownText()}</p>
+         <a class="knopf" href="${kalenderUrl}" download="Bastians-Geburtstag.ics">📅 Im Kalender speichern</a>`,
+  wo:   () => `<h2>Wo?</h2><p class="gross" style="font-size:calc(7.2 * var(--u))">Wilkau-Haßlauer<br>Straße 2</p><p class="gross">Griesheim</p>
+         <a class="knopf" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ADRESSE)}">🗺️ Route anzeigen</a>`,
+  was:  () => `<h2>Was brauchst du?</h2><p class="gross">Warme Sachen<br>und gute Schuhe!</p><p>Wir sind draußen unterwegs – Oberwichtel Pimpernell hat nämlich einen geheimen Auftrag für euch …</p><p><b>Bist du dabei?</b></p>`,
+};
+document.querySelectorAll(".geschenk").forEach(g => g.addEventListener("click", () => {
+  tonStart(); glocke(); funkeln(...mitte(g.querySelector(".box")), 26, 1.4); g.classList.add("geoeffnet");
+  $("panel").innerHTML = '<button class="zu" aria-label="Schließen">×</button>' + INFOS[g.dataset.info]();
+  setTimeout(() => $("fenster").classList.add("da"), 250);
+}));
+$("fenster").addEventListener("click", e => { if (e.target.id === "fenster" || e.target.classList.contains("zu")) $("fenster").classList.remove("da"); });
+
+/* Nur fuer Kontrollbilder: ?vorschau=1 zeigt die Szene nach der Rede (ohne Ton) */
+if (new URLSearchParams(location.search).has("vorschau")) {
+  $("start").classList.add("weg"); phase = "ende"; vRede.addEventListener("loadedmetadata", () => { vRede.currentTime = vRede.duration; });
+  $("blase").classList.add("da"); $("unten").classList.add("da");
+}
+</script>
+</body>
+</html>
