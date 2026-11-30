@@ -117,7 +117,7 @@
 </head>
 <body>
 <div class="film">
-  <video id="vRede" src="video/rede.mp4" poster="img/start.jpg" class="sichtbar" muted playsinline preload="auto"></video>
+  <video id="vRede" poster="img/start.jpg" class="sichtbar" playsinline preload="auto"></video>
   <video id="vLugen" src="video/lugen.mp4" muted playsinline preload="auto"></video>
 </div>
 <canvas id="schnee" class="fx"></canvas>
@@ -252,37 +252,25 @@ function quieken() { if (!ac) return; const t0 = ac.currentTime;
    Rede-Video (Seedance, 15 s, Bild 0 und Endbild = leere Landschaft):
    "Pst, HEY!" ab 0 s, Namensfenster 0,95-1,85 s, Satz ab 1,95 s (Originaltempo, nur die Pausen an die Gesten angepasst) */
 const vRede = $("vRede"), vLugen = $("vLugen");
-const ton = src => { const a = new Audio(src); a.preload = "auto"; return a; };
-const teile = [{ t: 0.0, a: ton("audio/psst_hey.mp3") }];
-if (kind) teile.push({ t: 0.95, a: ton("audio/name_" + kind[1] + ".mp3"), name: true });
-teile.push({ t: 1.95, a: ton("audio/satz_sd.mp3") });
+// Pimpernells Sprache steckt direkt im Video (ein Video je Kind): so spielt sie auch auf iPhones zuverlaessig
+vRede.src = "video/rede_" + (kind ? kind[1] : "gast") + ".mp4";
+// iPhone: als normale Wiedergabe melden, damit der Stummschalter den Ton nicht unterdrueckt
+try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
 const LUG_PAUSEN = [4000, 6000];      // vor dem ersten und vor dem zweiten Lugen
 let phase = "start", pausiert = false, lugTimer = null, lugNr = 0;
-
-const VORLAUF = 0.08;     // Ton startet minimal frueher: gleicht die Anlaufzeit von play() aus
-function tonZurZeit() {   // Tonteile exakt zur Videozeit der Rede abspielen/anhalten
-  const ct = vRede.currentTime;
-  for (const p of teile) {
-    let t = p.t; if (p.name && isFinite(p.a.duration)) t += Math.max(0, (0.9 - p.a.duration) / 2);
-    const d = isFinite(p.a.duration) ? p.a.duration : 13;
-    if (ct >= t && ct < t + d) { if (p.a.paused && !vRede.paused) { p.a.currentTime = ct - t + VORLAUF; p.a.play().catch(() => {}); } }
-    else if (!p.a.paused) p.a.pause();
-  }
-}
-function takt() { if (phase === "rede" && !vRede.paused) { tonZurZeit(); requestAnimationFrame(takt); } }
-function alleToeneStopp() { teile.forEach(p => p.a.pause()); }
 
 function lugenPlanen() { clearTimeout(lugTimer); if (lugNr >= LUG_PAUSEN.length) { phase = "ende"; return; }
   phase = "warten"; lugTimer = setTimeout(lugen, LUG_PAUSEN[lugNr]); }
 function lugen() { phase = "lugen"; lugNr++; vLugen.currentTime = 0;
   vLugen.play().then(() => vLugen.classList.add("sichtbar")).catch(() => lugenPlanen()); }
 vLugen.addEventListener("ended", () => { vLugen.classList.remove("sichtbar"); lugenPlanen(); });   // Endbild = Endbild der Rede
-vRede.addEventListener("ended", () => { alleToeneStopp(); lugNr = 0; lugenPlanen(); });
+vRede.addEventListener("ended", () => { lugNr = 0; lugenPlanen(); });
 
 function rede() {
   clearTimeout(lugTimer); vLugen.pause(); vLugen.classList.remove("sichtbar");
-  phase = "rede"; pausiert = false; knopfStatus(); alleToeneStopp();
-  vRede.currentTime = 0; vRede.play().then(() => requestAnimationFrame(takt)).catch(() => {});
+  phase = "rede"; pausiert = false; knopfStatus();
+  vRede.currentTime = 0;
+  vRede.play().catch(() => { pausiert = true; knopfStatus(); });   // blockiert das Handy, startet "Weiter" das Video
   setTimeout(() => { $("blase").classList.add("da"); $("unten").classList.add("da"); }, 600);
 }
 
@@ -291,9 +279,9 @@ function knopfStatus() { $("pauseIc").textContent = pausiert ? "▶" : "⏸"; $(
 $("pause").addEventListener("click", () => {
   tonStart();
   if (!pausiert) { pausiert = true;
-    if (phase === "rede") { vRede.pause(); alleToeneStopp(); } else if (phase === "lugen") vLugen.pause(); else clearTimeout(lugTimer); }
+    if (phase === "rede") vRede.pause(); else if (phase === "lugen") vLugen.pause(); else clearTimeout(lugTimer); }
   else { pausiert = false;
-    if (phase === "rede") vRede.play().then(() => requestAnimationFrame(takt)).catch(() => {});
+    if (phase === "rede") vRede.play().catch(() => {});
     else if (phase === "lugen") vLugen.play().catch(() => {}); else if (phase === "warten") lugenPlanen(); }
   knopfStatus();
 });
@@ -301,12 +289,10 @@ $("nochmal").addEventListener("click", () => { tonStart(); glocke(0, .1); rede()
 
 /* ------------------------------------------------------------- Start */
 $("startknopf").addEventListener("click", e => {
+  rede();   // direkt im Fingertipp starten, sonst erlauben iPhones keinen Ton
   tonStart(); glocke(); funkeln(...mitte(e.currentTarget), 34, 1.7);
-  teile.forEach(p => { p.a.muted = true; p.a.play().then(() => { p.a.pause(); p.a.currentTime = 0; p.a.muted = false; })
-                                         .catch(() => { p.a.muted = false; }); });   // Tonteile im Klick-Moment freischalten (iPhone)
   vLugen.play().then(() => { vLugen.pause(); vLugen.currentTime = 0; }).catch(() => {});   // Lug-Video freischalten (iPhone)
   $("start").classList.add("weg");
-  setTimeout(rede, 350);
 });
 
 /* Sprechblase kurz mit einem Spruch fuellen */
