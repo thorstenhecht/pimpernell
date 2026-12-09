@@ -102,7 +102,7 @@
   </div>
   <button id="los">Start</button>
   <p id="laden">Videos werden geladen …</p>
-  <p>Im Anruf: rechter Bildrand = weiter (nach der Begrüßung, wenn alle die Hand oben haben und nach jeder Schwur-Zeile), linker Bildrand = nochmal, roter Knopf = auflegen.</p>
+  <p>Im Anruf: rechter Bildrand = weiter (nur nach der Begrüßung, der Schwur läuft von selbst), linker Bildrand = nochmal, roter Knopf = auflegen.</p>
 </section>
 
 <section id="schwarz" class="seite"></section>
@@ -153,11 +153,11 @@ const $ = id => document.getElementById(id);
 /* Ablauf: w = "tipp" -> Warteschleife bis zum geheimen Tipp; w = Zahl -> Warteschleife so viele Sekunden, dann automatisch weiter */
 const ABLAUF = [
   { v: "f1", w: "tipp", s: "w1" },   // Begruessung
-  { v: "f2", w: "tipp", s: "w2" },   // Ankuendigung Schwur -> warten, bis alle die Hand oben haben
-  { v: "f3", w: "tipp", s: "w3" },   // Zeile 1
-  { v: "f4", w: "tipp", s: "w4" },   // Zeile 2
-  { v: "f5", w: "tipp", s: "w5" },   // Zeile 3
-  { v: "f6", w: "tipp", s: "w6" },   // Zeile 4
+  { v: "f2", w: "auto", s: "w2" },   // Ankuendigung Schwur, kurze Pause zum Handheben
+  { v: "f3", w: "auto", s: "w3" },   // Zeile 1
+  { v: "f4", w: "auto", s: "w4" },   // Zeile 2
+  { v: "f5", w: "auto", s: "w5" },   // Zeile 3
+  { v: "f6", w: "auto", s: "w6" },   // Zeile 4
   { v: "f7", w: "liste" },           // Schriftrolle -> Namen
   { v: "f8", w: 0 },                  // Ernennung und Abschied
 ];
@@ -402,6 +402,7 @@ function nachAbschnitt() {
   const a = ABLAUF[schritt];
   if (schritt === ABLAUF.length - 1) return beenden();
   if (a.w === "liste") return listeZeigen();
+  if (a.w === "auto") { wartet = true; weiterWunsch = true; return spiele(a.s, false); }   // Schwur: Pause einmal durchspielen, dann von selbst weiter
   if (a.w === "tipp" || a.w > 0) {
     wartet = true; weiterWunsch = false; spiele(a.s, true);
     if (a.w !== "tipp") { const s = schritt; auto = setTimeout(() => { if (wartet && schritt === s) abschnitt(s + 1); }, a.w * 1000); }
