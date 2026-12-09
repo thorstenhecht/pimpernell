@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#000000">
+<title>Pimpernell</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; user-select: none; }
+  .seite { position: fixed; inset: 0; display: none; }
+  .seite.da { display: block; }
+
+  /* Vorbereitung (nur fuer Thorsten) */
+  #vorbereitung { background: #111; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; text-align: center; }
+  #vorbereitung.da { display: flex; }
+  #vorbereitung h1 { font-size: 22px; font-weight: 600; margin: 0; color: #ddd; }
+  #vorbereitung p { margin: 0; color: #999; font-size: 15px; line-height: 1.4; max-width: 340px; }
+  .verz { display: flex; gap: 10px; }
+  .verz button { background: #222; color: #ccc; border: 1px solid #444; border-radius: 12px; font-size: 18px; padding: 12px 16px; }
+  .verz button.an { background: #2a6; color: #fff; border-color: #2a6; }
+  #los { background: #2a6; color: #fff; border: 0; border-radius: 40px; font-size: 22px; padding: 18px 48px; }
+  #laden { color: #777; font-size: 14px; }
+
+  /* Wartebildschirm vor dem Anruf: einfach schwarz */
+  #schwarz { background: #000; }
+
+  /* Eingehender Anruf */
+  #klingeln { background: #000 url("hintergrund.jpg") center / cover; }
+  #klingeln::before { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.55); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+  .anrufer { position: absolute; left: 0; right: 0; top: 12vh; text-align: center; }
+  .anrufer .titel { font-size: 17px; opacity: .85; letter-spacing: .02em; }
+  .anrufer .name { font-size: 38px; font-weight: 600; margin: 10px 0 6px; }
+  .anrufer .art { font-size: 17px; opacity: .85; }
+  .anrufer img { width: 44vw; max-width: 220px; aspect-ratio: 1; border-radius: 50%; object-fit: cover; margin-top: 6vh;
+    box-shadow: 0 0 0 6px rgba(255,255,255,.12); animation: puls 1.6s ease-in-out infinite; }
+  .knoepfe { position: absolute; left: 0; right: 0; bottom: 12vh; display: flex; justify-content: space-around; }
+  .knoepfe button { width: 76px; height: 76px; border-radius: 50%; border: 0; font-size: 34px; color: #fff; display: flex; align-items: center; justify-content: center; }
+  .knoepfe .ab { background: #e53935; transform: rotate(135deg); }
+  .knoepfe .an { background: #43a047; animation: wackel 1.2s ease-in-out infinite; }
+  .knoepfe span { display: block; text-align: center; font-size: 14px; margin-top: 8px; opacity: .85; }
+  @keyframes puls { 50% { box-shadow: 0 0 0 18px rgba(255,255,255,.04); } }
+  @keyframes wackel { 0%,100% { transform: rotate(0); } 10%,30% { transform: rotate(-14deg); } 20%,40% { transform: rotate(14deg); } 50% { transform: rotate(0); } }
+
+  /* Anruf */
+  #anruf { background: #000; }
+  #anruf video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; z-index: 1; }
+  #anruf video.vorn { opacity: 1; z-index: 2; transition: opacity .4s ease-in-out; }
+  #anruf video.alt { opacity: 1; z-index: 1; }
+  #stoer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .geheim { position: absolute; top: 0; bottom: 0; width: 28vw; z-index: 20; }   /* unsichtbare Seitenraender: rechts weiter, links nochmal */
+  #weiter { right: 0; }
+  #tippen { z-index: 30; position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 90px; color: rgba(255,255,255,.85); background: rgba(0,0,0,.25); z-index: 5; }
+  #tippen.da { display: flex; }
+  #nochmal { left: 0; }
+  /* Anruf-Oberflaeche wie bei WhatsApp/FaceTime */
+  .oben { position: absolute; left: 0; right: 0; top: 0; z-index: 15; padding: calc(env(safe-area-inset-top) + 14px) 16px 40px;
+    background: linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,0)); display: flex; align-items: center; gap: 12px; transition: opacity .4s; }
+  .oben .zurueck { width: 28px; height: 28px; opacity: .9; }
+  .oben .wer { flex: 1; }
+  .oben .wer b { display: block; font-size: 19px; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  .oben .wer span { font-size: 14px; opacity: .9; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  .oben .schloss { font-size: 12px; opacity: .8; }
+  .leiste { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 4vh); transform: translateX(-50%); z-index: 15;
+    display: flex; z-index: 25; }
+  .leiste button { width: 72px; height: 72px; box-shadow: 0 4px 14px rgba(0,0,0,.35); border-radius: 50%; border: 0; background: rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center; padding: 0; }
+  .leiste button.aus { background: #fff; }
+  .leiste button.aus svg { stroke: #222; }
+  .leiste button svg { width: 34px; height: 34px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .leiste button.auflegen { background: #e53935; }
+  .leiste button.auflegen svg { fill: #fff; stroke: none; transform: rotate(135deg); }
+
+  /* Anruf beendet */
+  #ende { background: #000 url("hintergrund.jpg") center / cover; }
+  #ende::before { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.7); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+  #ende .anrufer { top: 30vh; }
+  #ende .art { font-size: 20px; }
+  #vorbereitung { overflow-y: auto; justify-content: flex-start; gap: 14px; padding-top: 28px; }
+  #kinder { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 380px; }
+  #kinder button { background: #222; color: #777; border: 1px solid #444; border-radius: 10px; font-size: 15px; padding: 10px 2px; }
+  #kinder button.an { background: #7a5a12; color: #fff; border-color: #d9a933; }
+  #liste { position: absolute; z-index: 10; left: 50%; top: 50%; transform: translate(-50%,-50%); overflow: hidden; pointer-events: none;
+    width: max(100vw, calc(100vh * 496 / 864)); height: max(100vh, calc(100vw * 864 / 496)); opacity: 0; transition: opacity .8s; }
+  #liste.da { opacity: 1; }
+  #liste > img.grund { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #liste #gold { opacity: 0; transition: opacity 1.2s; z-index: 3; }
+  #liste #gold.da { opacity: 1; }
+  #funken { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; }
+</style>
+</head>
+<body>
+
+<section id="vorbereitung" class="seite da">
+  <h1>Anruf 2: Die Krönung</h1>
+  <p>Wer ist da?</p>
+  <div id="kinder"></div>
+  <p>Klingeln nach …</p>
+  <div class="verz">
+    <button data-s="10">10 s</button><button data-s="30" class="an">30 s</button><button data-s="60">1 min</button><button data-s="120">2 min</button>
+  </div>
+  <button id="los">Start</button>
+  <p id="laden">Videos werden geladen …</p>
+  <p>Im Anruf: rechter Bildrand = weiter (nach der Begrüßung, wenn alle die Hand oben haben und nach jeder Schwur-Zeile), linker Bildrand = nochmal, roter Knopf = auflegen.</p>
+</section>
+
+<section id="schwarz" class="seite"></section>
+
+<section id="klingeln" class="seite">
+  <div class="anrufer">
+    <div class="titel">Videoanruf</div>
+    <div class="name">Pimpernell</div>
+    <div class="art">Wichtel-Werkstatt · Nordpol</div>
+    <img src="bild.jpg" alt="">
+  </div>
+  <div class="knoepfe">
+    <div><button class="ab" id="ablehnen">✆</button><span>Ablehnen</span></div>
+    <div><button class="an" id="annehmen">✆</button><span>Annehmen</span></div>
+  </div>
+</section>
+
+<section id="anruf" class="seite">
+  <video id="v1" playsinline preload="auto"></video>
+  <video id="v2" playsinline preload="auto"></video>
+  <canvas id="stoer" width="496" height="864"></canvas>
+  <div id="liste">
+    <img class="grund" src="rolle.jpg" alt=""><canvas id="funken" width="992" height="1728"></canvas><img class="grund" id="gold" src="gold.jpg" alt="">
+  </div>
+  <div class="oben">
+    <svg class="zurueck" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+    <div class="wer"><b>Pimpernell</b><span id="uhr">00:00</span></div>
+    <div class="schloss">🔒 Ende-zu-Ende-verschlüsselt</div>
+  </div>
+  <div class="leiste">
+    <button id="kAuflegen" class="auflegen" aria-label="Auflegen"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.6 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.6 3.6a1 1 0 01-.25 1z"/></svg></button>
+  </div>
+  <div class="geheim" id="nochmal"></div>
+  <div class="geheim" id="weiter"></div>
+  <div id="tippen">▶</div>
+</section>
+
+<section id="ende" class="seite">
+  <div class="anrufer">
+    <div class="name">Pimpernell</div>
+    <div class="art">Videoanruf beendet</div>
+    <div class="art" id="dauer"></div>
+  </div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+/* Ablauf: w = "tipp" -> Warteschleife bis zum geheimen Tipp; w = Zahl -> Warteschleife so viele Sekunden, dann automatisch weiter */
+const ABLAUF = [
+  { v: "f1", w: "tipp", s: "w1" },   // Begruessung
+  { v: "f2", w: "tipp", s: "w2" },   // Ankuendigung Schwur -> warten, bis alle die Hand oben haben
+  { v: "f3", w: "tipp", s: "w3" },   // Zeile 1
+  { v: "f4", w: "tipp", s: "w4" },   // Zeile 2
+  { v: "f5", w: "tipp", s: "w5" },   // Zeile 3
+  { v: "f6", w: "tipp", s: "w6" },   // Zeile 4
+  { v: "f7", w: "liste" },           // Schriftrolle -> Namen
+  { v: "f8", w: 0 },                  // Ernennung und Abschied
+];
+const WARTEN = ["w1","w2","w3","w4","w5","w6"];
+const url = n => "video/" + n + ".mp4";
+
+/* alles vorladen, damit im Anruf nichts haengt */
+let geladen = 0; const alle = [...ABLAUF.map(a => a.v), ...WARTEN];
+const cache = {};
+alle.forEach(n => fetch(url(n)).then(r => r.blob()).then(b => { cache[n] = URL.createObjectURL(b); geladen++;
+  $("laden").textContent = geladen < alle.length ? `Videos werden geladen … ${geladen}/${alle.length}` : "Alles geladen ✓"; }).catch(() => {}));
+const quelle = n => cache[n] || url(n);
+
+/* Wer ist da? (wird auf dem Handy gemerkt) */
+const KINDER = ["Alexander", "Andre", "Charlotte", "Darya", "Emil", "Johanna", "Juna", "Latif", "Marie", "Valentin", "Vincent", "Bastian"];
+const anzeige = n => n === "Andre" ? "André" : n;
+let da = new Set(JSON.parse(localStorage.getItem("anwesend") || "null") || KINDER);
+da.add("Bastian");
+KINDER.forEach(n => { const b = document.createElement("button"); b.textContent = anzeige(n); b.className = da.has(n) ? "an" : "";
+  b.onclick = () => { if (n === "Bastian") return; da.has(n) ? da.delete(n) : da.add(n); b.classList.toggle("an"); localStorage.setItem("anwesend", JSON.stringify([...da])); };
+  $("kinder").appendChild(b); });
+const namenRoh = {}, namenBild = {};
+KINDER.forEach(n => { fetch("namen/" + n.toLowerCase() + ".mp3?v=" + Date.now()).then(r => r.arrayBuffer()).then(b => namenRoh[n] = b).catch(() => {});
+  const i = new Image(); i.src = "namen/" + n.toLowerCase() + ".png?v=" + Date.now(); namenBild[n] = i; });
+
+/* ---------------- goldene Liste: ein Name nach dem anderen, mit Sternenstaub ---------------- */
+let listenLauf = 0, funkenAn = false;
+const fc = $("funken"), fx = fc.getContext("2d"), B = 992, HOCH = 1728, MITTE = 780;
+/* vorgezeichnete Lichtpunkte und Sterne */
+function sprite(farbe, stern) {
+  const c = document.createElement("canvas"); c.width = c.height = 96; const x = c.getContext("2d");
+  const g = x.createRadialGradient(48, 48, 0, 48, 48, 48);
+  g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.16, farbe + "f0"); g.addColorStop(.45, farbe + (stern ? "30" : "66")); g.addColorStop(1, farbe + "00");
+  x.fillStyle = g; x.beginPath(); x.arc(48, 48, stern ? 30 : 48, 0, 6.2832); x.fill();
+  if (stern) { for (const [lang, breit, dreh] of [[47, 5, 0], [47, 5, 1.5708], [24, 3, .7854], [24, 3, 2.3562]]) {
+    x.save(); x.translate(48, 48); x.rotate(dreh); x.fillStyle = farbe; x.beginPath(); x.moveTo(-lang, 0); x.lineTo(0, -breit); x.lineTo(lang, 0); x.lineTo(0, breit); x.fill();
+    x.fillStyle = "#fff"; x.beginPath(); x.moveTo(-lang * .6, 0); x.lineTo(0, -breit * .5); x.lineTo(lang * .6, 0); x.lineTo(0, breit * .5); x.fill(); x.restore(); } }
+  return c;
+}
+const STERNE = ["#ffd24a", "#fff0a8", "#ffab1f", "#ffffff"].map(f => sprite(f, true));
+const PUNKTE = ["#ffd24a", "#fff0a8", "#ff9d14"].map(f => sprite(f, false));
+const zufall = (a, b) => a + Math.random() * (b - a), eines = l => l[Math.floor(Math.random() * l.length)];
+let teilchen = [];
+function neu(art, x, y, vx, vy, g, leben, r) { if (teilchen.length < 1400)
+  teilchen.push({ art, x, y, vx, vy, g, t: 0, leben, r, p: Math.random() * 6.28, bild: art === "stern" ? eines(STERNE) : eines(PUNKTE) }); }
+function schweif(x, y, hoehe, dt, stark) {          // Funkenregen an der wandernden Front
+  const n = x => Math.floor(x * dt * stark + Math.random());
+  for (let i = n(260); i--;) neu("punkt", x + zufall(-35, 15), y + zufall(-.55, .55) * hoehe, zufall(-130, 40), zufall(-90, 120), 150, zufall(.2, .55), zufall(5, 15));
+  for (let i = n(70); i--;)  neu("stern", x + zufall(-45, 25), y + zufall(-.6, .6) * hoehe, zufall(-110, 60), zufall(-150, 90), 130, zufall(.22, .6), zufall(18, 52));
+  for (let i = n(90); i--;)  neu("regen", x + zufall(-25, 10), y + zufall(-.2, .55) * hoehe, zufall(-70, 50), zufall(40, 260), 520, zufall(.25, .65), zufall(4, 9));
+}
+function knall(x, y, n, tempo) { for (let i = 0; i < n; i++) { const w = zufall(0, 6.2832), v = zufall(.25, 1) * tempo;
+  neu(Math.random() < .4 ? "stern" : "punkt", x + zufall(-60, 60), y, Math.cos(w) * v * 1.4, Math.sin(w) * v - 80, 260, zufall(.45, 1.0), zufall(10, 46)); } }
+function teilchenMalen(dt) {
+  teilchen = teilchen.filter(q => (q.t += dt) < q.leben);
+  for (const q of teilchen) {
+    q.vy += q.g * dt; q.vx *= 1 - .9 * dt; q.x += q.vx * dt; q.y += q.vy * dt;
+    const k = q.t / q.leben, funkel = .65 + .35 * Math.sin(q.p + q.t * 22);
+    fx.globalAlpha = Math.max(0, Math.min(1, (1 - k) * 1.6)) * (q.art === "stern" ? funkel : 1);
+    const r = q.r * (q.art === "stern" ? funkel : 1 - .4 * k);
+    if (q.art === "regen") { fx.save(); fx.translate(q.x, q.y); fx.rotate(Math.atan2(q.vy, q.vx)); fx.drawImage(q.bild, -r * 4, -r * .8, r * 5.5, r * 1.6); fx.restore(); }
+    else fx.drawImage(q.bild, q.x - r, q.y - r, 2 * r, 2 * r);
+  }
+  fx.globalAlpha = 1;
+}
+const weich = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+const ebene = document.createElement("canvas"), ex = ebene.getContext("2d");
+function punkteImNamen(img, w, h) {                // Stellen auf den Buchstaben, an denen es beim Stehen aufblitzt
+  ebene.width = w; ebene.height = h; ex.drawImage(img, 0, 0, w, h);
+  const d = ex.getImageData(0, 0, w, h).data, l = [];
+  for (let y = 0; y < h; y += 7) for (let x = 0; x < w; x += 7) if (d[(y * w + x) * 4 + 3] > 200) l.push([x, y]);
+  return l;
+}
+/* Name mit weicher Wischkante: beim Kommen links von der Front sichtbar, beim Gehen rechts davon */
+function nameMalen(img, x0, y0, w, h, front, gehen) {
+  ebene.width = w; ebene.height = h; ex.drawImage(img, 0, 0, w, h);
+  const f = front - x0, kante = 110;
+  const g = ex.createLinearGradient(f - kante, 0, f, 0);
+  g.addColorStop(0, gehen ? "rgba(0,0,0,0)" : "rgba(0,0,0,1)"); g.addColorStop(1, gehen ? "rgba(0,0,0,1)" : "rgba(0,0,0,0)");
+  ex.globalCompositeOperation = "destination-in"; ex.fillStyle = g; ex.fillRect(0, 0, w, h); ex.globalCompositeOperation = "source-over";
+  fx.drawImage(ebene, x0, y0);
+}
+function kopf(x, y, r) { fx.globalAlpha = .95; fx.drawImage(PUNKTE[1], x - r, y - r, 2 * r, 2 * r);
+  const s = r * .75; fx.drawImage(STERNE[3], x - s, y - s, 2 * s, 2 * s); fx.globalAlpha = 1; }
+
+async function nameSagen(n) { try { const p = await ac.decodeAudioData(namenRoh[n].slice(0)); const q = ac.createBufferSource();
+  q.buffer = p; q.connect(ac.destination); q.start(); } catch (e) {} }
+function listeWeg() { listenLauf++; funkenAn = false; teilchen = []; fx.clearRect(0, 0, B, HOCH); $("liste").classList.remove("da"); $("gold").classList.remove("da"); }
+function listeZeigen() {
+  const lauf = ++listenLauf;
+  const reihe = KINDER.filter(n => n !== "Bastian" && da.has(n)).concat("Bastian");
+  teilchen = []; $("gold").classList.remove("da"); $("liste").classList.add("da"); funkenAn = true;
+  let i = -1, t = 0, zuletzt = performance.now(), gesamt = 0, gesagt, geplatzt, d, fertig = false;
+  const naechster = () => {
+    i++; t = 0; gesagt = false; geplatzt = 0;
+    const n = reihe[i], bastian = n === "Bastian", img = namenBild[n];
+    const f = Math.min((bastian ? 790 : 750) / img.naturalWidth, (bastian ? 330 : 270) / img.naturalHeight);
+    const w = Math.round(img.naturalWidth * f), h = Math.round(img.naturalHeight * f);
+    d = { n, bastian, img, w, h, x0: (B - w) / 2, y0: MITTE - h / 2, glanz: punkteImNamen(img, w, h),
+          rein: bastian ? 1.2 : 1.0, steht: bastian ? 2.6 : .9, raus: bastian ? 1.1 : .9 };
+  };
+  const bild = jetzt => {
+    if (lauf !== listenLauf) return;
+    const dt = Math.min(.05, (jetzt - zuletzt) / 1000); zuletzt = jetzt; gesamt += dt;
+    fx.clearRect(0, 0, B, HOCH);
+    if (gesamt > .7) {
+      if (i < 0) naechster();
+      t += dt;
+      const { rein, steht, raus, x0, y0, w, h } = d, von = x0 - 30, bis = x0 + w + 140;
+      let front = null, gehen = false;
+      if (t < rein) front = von + (bis - von) * weich(t / rein);
+      else if (t < rein + steht) front = bis;
+      else if (t < rein + steht + raus) { gehen = true; front = von - 40 + (bis - von + 40) * weich((t - rein - steht) / raus); }
+      if (front !== null) {
+        nameMalen(d.img, x0, y0, w, h, front, gehen);
+        if (t < rein || gehen) {
+          const fxp = Math.max(von, Math.min(x0 + w + 30, front - 55)), fy = MITTE + Math.sin(t * 11) * h * .22;
+          schweif(fxp, fy, h, dt, d.bastian ? 1.45 : 1); kopf(fxp, fy, d.bastian ? 120 : 92);
+        } else if (d.glanz.length) {                // Glitzern, solange der Name steht
+          for (let k = Math.floor(dt * (d.bastian ? 45 : 18) + Math.random()); k--;) { const [px, py] = eines(d.glanz);
+            neu("stern", x0 + px, y0 + py, 0, zufall(-12, 12), 0, zufall(.2, .45), zufall(14, 34)); }
+          if (Math.random() < dt * 25) neu("punkt", x0 + zufall(0, w), y0 + zufall(0, h), zufall(-30, 30), zufall(-70, -10), 40, zufall(.3, .6), zufall(5, 12));
+        }
+      }
+      if (!gesagt && t >= rein * .5) { gesagt = true; nameSagen(d.n); }            // halb zu sehen -> Name wird gesprochen
+      if (d.bastian) { const zeiten = [rein, rein + .6, rein + 1.3];
+        if (geplatzt < 3 && t >= zeiten[geplatzt]) { knall(B / 2 + [0, -230, 230][geplatzt], MITTE - [0, 130, 110][geplatzt], 130, 620); geplatzt++; } }
+      if (t >= rein + steht + raus + .1) {
+        if (i < reihe.length - 1) naechster();
+        else if (!fertig) { fertig = true; $("gold").classList.add("da");
+          setTimeout(() => { if (lauf === listenLauf) abschnitt(schritt + 1, true); }, 1300); }
+      }
+    }
+    teilchenMalen(dt);
+    if (funkenAn) requestAnimationFrame(bild);
+  };
+  requestAnimationFrame(bild);
+}
+
+let verz = 30;
+document.querySelectorAll(".verz button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".verz button").forEach(x => x.classList.remove("an")); b.classList.add("an"); verz = +b.dataset.s; });
+
+function zeige(id) { document.querySelectorAll(".seite").forEach(s => s.classList.toggle("da", s.id === id)); }
+
+/* Klingelton ueber Web Audio: wird beim Start-Tipp freigeschaltet und bleibt danach sicher abspielbar */
+let ac = null, klingelPuffer = null, klingelQuelle = null;
+fetch("ton/klingeln.mp3").then(r => r.arrayBuffer()).then(b => { klingelRoh = b; }).catch(() => {});
+let klingelRoh = null;
+let wake = null, vibTimer = null;
+
+let klingelEl = null;
+$("los").onclick = async () => {
+  // zuerst (noch im Tipp) den Klingelton starten - stumm und in Schleife. Beim Anruf wird er nur noch laut gestellt,
+  // dafuer braucht das Handy keine neue Freigabe mehr.
+  klingelEl = new Audio("ton/klingeln.mp3"); klingelEl.loop = true; klingelEl.muted = true; klingelEl.volume = 0;
+  klingelEl.play().catch(() => {});
+  ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+  const still = ac.createBuffer(1, 1, 22050), q = ac.createBufferSource(); q.buffer = still; q.connect(ac.destination); q.start();
+  if (klingelRoh) ac.decodeAudioData(klingelRoh.slice(0)).then(p => klingelPuffer = p).catch(() => {});
+  else fetch("ton/klingeln.mp3").then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(p => klingelPuffer = p).catch(() => {});
+  try { await document.documentElement.requestFullscreen(); } catch (e) {}
+  try { wake = await navigator.wakeLock.request("screen"); } catch (e) {}
+  [$("v1"), $("v2")].forEach(v => { v.muted = true; v.src = quelle("w1"); v.play().then(() => v.pause()).catch(() => {}); });
+  zeige("schwarz");
+  setTimeout(klingelnStart, verz * 1000);
+};
+
+function klingelnStart() {
+  zeige("klingeln");
+  let elLaeuft = false;
+  try { if (klingelEl && !klingelEl.paused) { klingelEl.currentTime = 0; klingelEl.volume = 1; klingelEl.muted = false; elLaeuft = true; } } catch (e) {}
+  if (!elLaeuft) try { ac.resume(); if (klingelPuffer) { klingelQuelle = ac.createBufferSource(); klingelQuelle.buffer = klingelPuffer; klingelQuelle.loop = true;
+        const g = ac.createGain(); g.gain.value = 1.0; klingelQuelle.connect(g).connect(ac.destination); klingelQuelle.start(); } } catch (e) {}
+  const vib = () => { if (navigator.vibrate) navigator.vibrate([800, 400, 800, 1200]); };
+  vib(); vibTimer = setInterval(vib, 3200);
+}
+function klingelnStop() { try { if (klingelEl) { klingelEl.muted = true; klingelEl.volume = 0; } } catch (e) {}
+  try { klingelQuelle && klingelQuelle.stop(); } catch (e) {} klingelQuelle = null; clearInterval(vibTimer); if (navigator.vibrate) navigator.vibrate(0); }
+
+$("ablehnen").onclick = () => { klingelnStop(); zeige("schwarz"); setTimeout(klingelnStart, 4000); };   // ruft gleich nochmal an
+
+/* ---------------- Anruf ---------------- */
+const v1 = $("v1"), v2 = $("v2"); let vorn = v1, hinten = v2;
+let schritt = 0, wartet = false, start = 0;
+const stoer = $("stoer"), sx = stoer.getContext("2d");
+
+/* Schlieren-Uebergang wie bei Datenfehlern im Videoanruf: altes Bild steht kurz, verschmiert dann blockig ins neue */
+const altC = document.createElement("canvas"); altC.width = 496; altC.height = 864; const altX = altC.getContext("2d");
+const grobC = document.createElement("canvas"); grobC.width = 83; grobC.height = 144; const grobX = grobC.getContext("2d");
+let schlierenLauf = 0;
+function ruckeln() {
+  try { altX.drawImage(vorn, 0, 0, 496, 864); } catch (e) { return; }
+  const lauf = ++schlierenLauf, t0 = performance.now();
+  const schritt = () => {
+    if (lauf !== schlierenLauf) return;
+    const t = (performance.now() - t0) / 1000;           // 0..0.12 einfrieren, dann 0.4 s verschmieren
+    sx.clearRect(0, 0, 496, 864);
+    if (t < 0.12) { sx.globalAlpha = 1; sx.drawImage(altC, 0, 0); }
+    else if (t < 0.52) {
+      const k = (t - 0.12) / 0.4, a = Math.max(0, 1 - (0.25 + k));
+      const dy = 10 * (1 - k);
+      sx.globalAlpha = a;
+      if (k < 0.5) { grobX.imageSmoothingEnabled = true; grobX.drawImage(altC, 0, 0, 83, 144); sx.imageSmoothingEnabled = false;
+                     sx.drawImage(grobC, 0, dy, 496, 864); sx.globalAlpha = a * 0.6; sx.imageSmoothingEnabled = true; }
+      sx.drawImage(altC, 0, dy);
+    } else { sx.globalAlpha = 1; sx.clearRect(0, 0, 496, 864); return; }
+    requestAnimationFrame(schritt);
+  };
+  requestAnimationFrame(schritt);
+}
+let wechselt = false, naechster = null, auto = null;
+function spiele(name, schleife) {
+  if (wechselt) { naechster = [name, schleife]; return; }   // nie zwei Wechsel gleichzeitig (verhindert Abbruch und Doppel-Abspielen)
+  wechselt = true;
+  const neu = hinten;
+  neu.src = quelle(name); neu.loop = schleife; neu.muted = false; neu.currentTime = 0;
+  const umschalten = () => {
+    // weiche Ueberblendung: das neue Bild blendet ueber das alte, das alte laeuft noch kurz weiter
+    const alt = vorn;
+    const warSichtbar = alt.classList.contains("vorn");
+    if (alt !== neu) { if (warSichtbar) alt.classList.add("alt"); alt.classList.remove("vorn"); }
+    neu.classList.remove("alt"); neu.classList.add("vorn");
+    if (alt !== neu) { setTimeout(() => { alt.classList.remove("alt"); if (alt !== vorn) alt.pause(); }, 450); hinten = alt; vorn = neu; }
+    wechselt = false;
+    if (wartet && weiterWunsch && neu.loop) neu.loop = false;   // Tipp kam waehrend des Umschaltens
+    if (naechster) { const [n, l] = naechster; naechster = null; spiele(n, l); }
+  };
+  neu.play().then(umschalten).catch(err => {
+    wechselt = false;
+    if (err && err.name === "NotAllowedError") {   // nur wenn der Browser wirklich blockiert: ein Tipp startet es
+      $("tippen").classList.add("da");
+      $("tippen").onclick = () => { $("tippen").classList.remove("da"); spiele(name, schleife); };
+    }
+  });
+}
+function abschnitt(i, ausListe) {
+  clearTimeout(auto); wartet = false; schritt = i; spiele(ABLAUF[i].v, false);
+  if (ausListe) { const l = listenLauf; setTimeout(() => { if (l === listenLauf) listeWeg(); }, 500); } else listeWeg();
+}
+function nachAbschnitt() {
+  const a = ABLAUF[schritt];
+  if (schritt === ABLAUF.length - 1) return beenden();
+  if (a.w === "liste") return listeZeigen();
+  if (a.w === "tipp" || a.w > 0) {
+    wartet = true; weiterWunsch = false; spiele(a.s, true);
+    if (a.w !== "tipp") { const s = schritt; auto = setTimeout(() => { if (wartet && schritt === s) abschnitt(s + 1); }, a.w * 1000); }
+  } else abschnitt(schritt + 1);
+}
+// Die Warteschleife endet immer genau auf dem Bild, mit dem der naechste Filmteil beginnt:
+// nach dem geheimen Tipp laeuft sie noch bis zu ihrem Ende, dann geht es nahtlos weiter.
+let weiterWunsch = false;
+[v1, v2].forEach(v => v.addEventListener("ended", () => {
+  if (v !== vorn || wechselt) return;
+  if (wartet) { if (weiterWunsch) { weiterWunsch = false; abschnitt(schritt + 1); } }
+  else if (!v.loop) nachAbschnitt();
+}));
+
+$("annehmen").onclick = () => {
+  klingelnStop(); try { klingelEl && klingelEl.pause(); } catch (e) {} zeige("anruf"); start = Date.now(); uhrStart();
+  abschnitt(0);
+};
+$("weiter").onclick = (e) => {   // geheime Stelle rechts (oberhalb der Knopfleiste)
+  e.stopPropagation();
+  if (wartet && !weiterWunsch) { weiterWunsch = true; vorn.loop = false; }
+};
+$("nochmal").onclick = (e) => {  // geheime Stelle links (oberhalb der Knopfleiste)
+  e.stopPropagation();
+  weiterWunsch = false; abschnitt(schritt);
+};
+/* Anrufzeit oben */
+let uhrTimer = null;
+function uhrStart() { clearInterval(uhrTimer); uhrTimer = setInterval(() => { const s = Math.floor((Date.now() - start) / 1000);
+  $("uhr").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }, 500); }
+$("kAuflegen").addEventListener("click", e => { e.stopPropagation(); beenden(); });
+
+let beendet = false;
+function beenden() {
+  if (beendet) return; beendet = true;
+  clearTimeout(auto); clearInterval(uhrTimer); listenLauf++; funkenAn = false;
+  [v1, v2].forEach(v => { try { v.pause(); } catch (e) {} });
+  const s = Math.round((Date.now() - start) / 1000);
+  $("dauer").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  zeige("ende");
+  try { wake && wake.release(); } catch (e) {}
+  // nach ein paar Sekunden "Fenster schliessen": Vollbild verlassen, Fenster schliessen (falls der Browser es erlaubt), sonst bleibt es schwarz
+  setTimeout(() => {
+    try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+    zeige("schwarz");
+    try { window.close(); } catch (e) {}
+  }, 4000);
+}
+/* nach dem Anruf: 2 Sekunden lang gedrueckt halten = zurueck zur Startseite */
+let halte = null;
+$("schwarz").addEventListener("pointerdown", () => { if (typeof beendet !== "undefined" && beendet) halte = setTimeout(() => location.href = "../index.html", 2000); });
+["pointerup","pointerleave","pointercancel"].forEach(e => $("schwarz").addEventListener(e, () => clearTimeout(halte)));
+/* Probe nur fuer Thorsten: Adresse mit ?probe -> Knopf zeigt nur die Namensliste */
+if (location.search.includes("probe")) {
+  const k = document.createElement("button"); k.textContent = "Nur die Namen ansehen"; k.id = "probe";
+  k.style.cssText = "background:#8a6414;color:#fff;border:0;border-radius:30px;font-size:19px;padding:14px 30px";
+  $("vorbereitung").insertBefore(k, $("vorbereitung").children[1]);
+  k.onclick = () => { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+    try { document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+    zeige("anruf"); start = Date.now(); uhrStart(); schritt = 6; listeZeigen(); };
+}
+</script>
+</body>
+</html>

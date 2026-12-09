@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#000000">
+<title>Pimpernell</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; user-select: none; }
+  .seite { position: fixed; inset: 0; display: none; }
+  .seite.da { display: block; }
+
+  /* Vorbereitung (nur fuer Thorsten) */
+  #vorbereitung { background: #111; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; text-align: center; }
+  #vorbereitung.da { display: flex; }
+  #vorbereitung h1 { font-size: 22px; font-weight: 600; margin: 0; color: #ddd; }
+  #vorbereitung p { margin: 0; color: #999; font-size: 15px; line-height: 1.4; max-width: 340px; }
+  .verz { display: flex; gap: 10px; }
+  .verz button { background: #222; color: #ccc; border: 1px solid #444; border-radius: 12px; font-size: 18px; padding: 12px 16px; }
+  .verz button.an { background: #2a6; color: #fff; border-color: #2a6; }
+  #los { background: #2a6; color: #fff; border: 0; border-radius: 40px; font-size: 22px; padding: 18px 48px; }
+  #laden { color: #777; font-size: 14px; }
+
+  /* Wartebildschirm vor dem Anruf: einfach schwarz */
+  #schwarz { background: #000; }
+
+  /* Eingehender Anruf */
+  #klingeln { background: #000 url("hintergrund.jpg") center / cover; }
+  #klingeln::before { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.55); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+  .anrufer { position: absolute; left: 0; right: 0; top: 12vh; text-align: center; }
+  .anrufer .titel { font-size: 17px; opacity: .85; letter-spacing: .02em; }
+  .anrufer .name { font-size: 38px; font-weight: 600; margin: 10px 0 6px; }
+  .anrufer .art { font-size: 17px; opacity: .85; }
+  .anrufer img { width: 44vw; max-width: 220px; aspect-ratio: 1; border-radius: 50%; object-fit: cover; margin-top: 6vh;
+    box-shadow: 0 0 0 6px rgba(255,255,255,.12); animation: puls 1.6s ease-in-out infinite; }
+  .knoepfe { position: absolute; left: 0; right: 0; bottom: 12vh; display: flex; justify-content: space-around; }
+  .knoepfe button { width: 76px; height: 76px; border-radius: 50%; border: 0; font-size: 34px; color: #fff; display: flex; align-items: center; justify-content: center; }
+  .knoepfe .ab { background: #e53935; transform: rotate(135deg); }
+  .knoepfe .an { background: #43a047; animation: wackel 1.2s ease-in-out infinite; }
+  .knoepfe span { display: block; text-align: center; font-size: 14px; margin-top: 8px; opacity: .85; }
+  @keyframes puls { 50% { box-shadow: 0 0 0 18px rgba(255,255,255,.04); } }
+  @keyframes wackel { 0%,100% { transform: rotate(0); } 10%,30% { transform: rotate(-14deg); } 20%,40% { transform: rotate(14deg); } 50% { transform: rotate(0); } }
+
+  /* Anruf */
+  #anruf { background: #000; }
+  #anruf video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; z-index: 1; }
+  #anruf video.vorn { opacity: 1; z-index: 2; transition: opacity .4s ease-in-out; }
+  #anruf video.alt { opacity: 1; z-index: 1; }
+  #stoer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .geheim { position: absolute; top: 0; bottom: 0; width: 28vw; z-index: 20; }   /* unsichtbare Seitenraender: rechts weiter, links nochmal */
+  #weiter { right: 0; }
+  #tippen { z-index: 30; position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 90px; color: rgba(255,255,255,.85); background: rgba(0,0,0,.25); z-index: 5; }
+  #tippen.da { display: flex; }
+  #nochmal { left: 0; }
+  /* Anruf-Oberflaeche wie bei WhatsApp/FaceTime */
+  .oben { position: absolute; left: 0; right: 0; top: 0; z-index: 15; padding: calc(env(safe-area-inset-top) + 14px) 16px 40px;
+    background: linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,0)); display: flex; align-items: center; gap: 12px; transition: opacity .4s; }
+  .oben .zurueck { width: 28px; height: 28px; opacity: .9; }
+  .oben .wer { flex: 1; }
+  .oben .wer b { display: block; font-size: 19px; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  .oben .wer span { font-size: 14px; opacity: .9; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  .oben .schloss { font-size: 12px; opacity: .8; }
+  .leiste { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 4vh); transform: translateX(-50%); z-index: 15;
+    display: flex; z-index: 25; }
+  .leiste button { width: 72px; height: 72px; box-shadow: 0 4px 14px rgba(0,0,0,.35); border-radius: 50%; border: 0; background: rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center; padding: 0; }
+  .leiste button.aus { background: #fff; }
+  .leiste button.aus svg { stroke: #222; }
+  .leiste button svg { width: 34px; height: 34px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .leiste button.auflegen { background: #e53935; }
+  .leiste button.auflegen svg { fill: #fff; stroke: none; transform: rotate(135deg); }
+
+  /* Anruf beendet */
+  #ende { background: #000 url("hintergrund.jpg") center / cover; }
+  #ende::before { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.7); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+  #ende .anrufer { top: 30vh; }
+  #ende .art { font-size: 20px; }
+</style>
+</head>
+<body>
+
+<section id="vorbereitung" class="seite da">
+  <h1>Anruf 1 vorbereiten</h1>
+  <p>Klingeln nach …</p>
+  <div class="verz">
+    <button data-s="10">10 s</button><button data-s="30" class="an">30 s</button><button data-s="60">1 min</button><button data-s="120">2 min</button>
+  </div>
+  <button id="los">Start</button>
+  <p id="laden">Videos werden geladen …</p>
+  <p>Im Anruf: rechter Bildrand = weiter (nur nach „Kommt mal alle her“ und „Wo ist Bastian?“), linker Bildrand = nochmal, roter Knopf = auflegen.</p>
+</section>
+
+<section id="schwarz" class="seite"></section>
+
+<section id="klingeln" class="seite">
+  <div class="anrufer">
+    <div class="titel">Videoanruf</div>
+    <div class="name">Pimpernell</div>
+    <div class="art">Wichtel-Werkstatt · Nordpol</div>
+    <img src="bild.jpg" alt="">
+  </div>
+  <div class="knoepfe">
+    <div><button class="ab" id="ablehnen">✆</button><span>Ablehnen</span></div>
+    <div><button class="an" id="annehmen">✆</button><span>Annehmen</span></div>
+  </div>
+</section>
+
+<section id="anruf" class="seite">
+  <video id="v1" playsinline preload="auto"></video>
+  <video id="v2" playsinline preload="auto"></video>
+  <canvas id="stoer" width="496" height="864"></canvas>
+  <div class="oben">
+    <svg class="zurueck" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+    <div class="wer"><b>Pimpernell</b><span id="uhr">00:00</span></div>
+    <div class="schloss">🔒 Ende-zu-Ende-verschlüsselt</div>
+  </div>
+  <div class="leiste">
+    <button id="kAuflegen" class="auflegen" aria-label="Auflegen"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.6 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.6 3.6a1 1 0 01-.25 1z"/></svg></button>
+  </div>
+  <div class="geheim" id="nochmal"></div>
+  <div class="geheim" id="weiter"></div>
+  <div id="tippen">▶</div>
+</section>
+
+<section id="ende" class="seite">
+  <div class="anrufer">
+    <div class="name">Pimpernell</div>
+    <div class="art">Videoanruf beendet</div>
+    <div class="art" id="dauer"></div>
+  </div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+/* Ablauf: w = "tipp" -> Warteschleife bis zum geheimen Tipp; w = Zahl -> Warteschleife so viele Sekunden, dann automatisch weiter */
+const ABLAUF = [
+  { v: "f1", w: "tipp", s: "w1" },   // bis "Kommt mal alle ganz nah ran" -> Warteschleife bis zum geheimen Tipp
+  { v: "f2", w: "tipp", s: "w2" },   // bis "Wo ist Bastian?"            -> Warteschleife bis zum geheimen Tipp
+  { v: "f3", w: 0 },                  // Rest am Stueck (Wartezeiten fuer die Kinder sind im Film enthalten)
+];
+const WARTEN = ["w1", "w2"];
+const url = n => "video/" + n + ".mp4";
+
+/* alles vorladen, damit im Anruf nichts haengt */
+let geladen = 0; const alle = [...ABLAUF.map(a => a.v), ...WARTEN];
+const cache = {};
+alle.forEach(n => fetch(url(n)).then(r => r.blob()).then(b => { cache[n] = URL.createObjectURL(b); geladen++;
+  $("laden").textContent = geladen < alle.length ? `Videos werden geladen … ${geladen}/${alle.length}` : "Alles geladen ✓"; }).catch(() => {}));
+const quelle = n => cache[n] || url(n);
+
+let verz = 30;
+document.querySelectorAll(".verz button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".verz button").forEach(x => x.classList.remove("an")); b.classList.add("an"); verz = +b.dataset.s; });
+
+function zeige(id) { document.querySelectorAll(".seite").forEach(s => s.classList.toggle("da", s.id === id)); }
+
+/* Klingelton ueber Web Audio: wird beim Start-Tipp freigeschaltet und bleibt danach sicher abspielbar */
+let ac = null, klingelPuffer = null, klingelQuelle = null;
+fetch("ton/klingeln.mp3").then(r => r.arrayBuffer()).then(b => { klingelRoh = b; }).catch(() => {});
+let klingelRoh = null;
+let wake = null, vibTimer = null;
+
+let klingelEl = null;
+$("los").onclick = async () => {
+  // zuerst (noch im Tipp) den Klingelton starten - stumm und in Schleife. Beim Anruf wird er nur noch laut gestellt,
+  // dafuer braucht das Handy keine neue Freigabe mehr.
+  klingelEl = new Audio("ton/klingeln.mp3"); klingelEl.loop = true; klingelEl.muted = true; klingelEl.volume = 0;
+  klingelEl.play().catch(() => {});
+  ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+  const still = ac.createBuffer(1, 1, 22050), q = ac.createBufferSource(); q.buffer = still; q.connect(ac.destination); q.start();
+  if (klingelRoh) ac.decodeAudioData(klingelRoh.slice(0)).then(p => klingelPuffer = p).catch(() => {});
+  else fetch("ton/klingeln.mp3").then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(p => klingelPuffer = p).catch(() => {});
+  try { await document.documentElement.requestFullscreen(); } catch (e) {}
+  try { wake = await navigator.wakeLock.request("screen"); } catch (e) {}
+  [$("v1"), $("v2")].forEach(v => { v.muted = true; v.src = quelle("w1"); v.play().then(() => v.pause()).catch(() => {}); });
+  zeige("schwarz");
+  setTimeout(klingelnStart, verz * 1000);
+};
+
+function klingelnStart() {
+  zeige("klingeln");
+  let elLaeuft = false;
+  try { if (klingelEl && !klingelEl.paused) { klingelEl.currentTime = 0; klingelEl.volume = 1; klingelEl.muted = false; elLaeuft = true; } } catch (e) {}
+  if (!elLaeuft) try { ac.resume(); if (klingelPuffer) { klingelQuelle = ac.createBufferSource(); klingelQuelle.buffer = klingelPuffer; klingelQuelle.loop = true;
+        const g = ac.createGain(); g.gain.value = 1.0; klingelQuelle.connect(g).connect(ac.destination); klingelQuelle.start(); } } catch (e) {}
+  const vib = () => { if (navigator.vibrate) navigator.vibrate([800, 400, 800, 1200]); };
+  vib(); vibTimer = setInterval(vib, 3200);
+}
+function klingelnStop() { try { if (klingelEl) { klingelEl.muted = true; klingelEl.volume = 0; } } catch (e) {}
+  try { klingelQuelle && klingelQuelle.stop(); } catch (e) {} klingelQuelle = null; clearInterval(vibTimer); if (navigator.vibrate) navigator.vibrate(0); }
+
+$("ablehnen").onclick = () => { klingelnStop(); zeige("schwarz"); setTimeout(klingelnStart, 4000); };   // ruft gleich nochmal an
+
+/* ---------------- Anruf ---------------- */
+const v1 = $("v1"), v2 = $("v2"); let vorn = v1, hinten = v2;
+let schritt = 0, wartet = false, start = 0;
+const stoer = $("stoer"), sx = stoer.getContext("2d");
+
+/* Schlieren-Uebergang wie bei Datenfehlern im Videoanruf: altes Bild steht kurz, verschmiert dann blockig ins neue */
+const altC = document.createElement("canvas"); altC.width = 496; altC.height = 864; const altX = altC.getContext("2d");
+const grobC = document.createElement("canvas"); grobC.width = 83; grobC.height = 144; const grobX = grobC.getContext("2d");
+let schlierenLauf = 0;
+function ruckeln() {
+  try { altX.drawImage(vorn, 0, 0, 496, 864); } catch (e) { return; }
+  const lauf = ++schlierenLauf, t0 = performance.now();
+  const schritt = () => {
+    if (lauf !== schlierenLauf) return;
+    const t = (performance.now() - t0) / 1000;           // 0..0.12 einfrieren, dann 0.4 s verschmieren
+    sx.clearRect(0, 0, 496, 864);
+    if (t < 0.12) { sx.globalAlpha = 1; sx.drawImage(altC, 0, 0); }
+    else if (t < 0.52) {
+      const k = (t - 0.12) / 0.4, a = Math.max(0, 1 - (0.25 + k));
+      const dy = 10 * (1 - k);
+      sx.globalAlpha = a;
+      if (k < 0.5) { grobX.imageSmoothingEnabled = true; grobX.drawImage(altC, 0, 0, 83, 144); sx.imageSmoothingEnabled = false;
+                     sx.drawImage(grobC, 0, dy, 496, 864); sx.globalAlpha = a * 0.6; sx.imageSmoothingEnabled = true; }
+      sx.drawImage(altC, 0, dy);
+    } else { sx.globalAlpha = 1; sx.clearRect(0, 0, 496, 864); return; }
+    requestAnimationFrame(schritt);
+  };
+  requestAnimationFrame(schritt);
+}
+let wechselt = false, naechster = null, auto = null;
+function spiele(name, schleife) {
+  if (wechselt) { naechster = [name, schleife]; return; }   // nie zwei Wechsel gleichzeitig (verhindert Abbruch und Doppel-Abspielen)
+  wechselt = true;
+  const neu = hinten;
+  neu.src = quelle(name); neu.loop = schleife; neu.muted = false; neu.currentTime = 0;
+  const umschalten = () => {
+    // weiche Ueberblendung: das neue Bild blendet ueber das alte, das alte laeuft noch kurz weiter
+    const alt = vorn;
+    const warSichtbar = alt.classList.contains("vorn");
+    if (alt !== neu) { if (warSichtbar) alt.classList.add("alt"); alt.classList.remove("vorn"); }
+    neu.classList.remove("alt"); neu.classList.add("vorn");
+    if (alt !== neu) { setTimeout(() => { alt.classList.remove("alt"); if (alt !== vorn) alt.pause(); }, 450); hinten = alt; vorn = neu; }
+    wechselt = false;
+    if (wartet && weiterWunsch && neu.loop) neu.loop = false;   // Tipp kam waehrend des Umschaltens
+    if (naechster) { const [n, l] = naechster; naechster = null; spiele(n, l); }
+  };
+  neu.play().then(umschalten).catch(err => {
+    wechselt = false;
+    if (err && err.name === "NotAllowedError") {   // nur wenn der Browser wirklich blockiert: ein Tipp startet es
+      $("tippen").classList.add("da");
+      $("tippen").onclick = () => { $("tippen").classList.remove("da"); spiele(name, schleife); };
+    }
+  });
+}
+function abschnitt(i) {
+  clearTimeout(auto); wartet = false; schritt = i; spiele(ABLAUF[i].v, false);
+}
+function nachAbschnitt() {
+  const a = ABLAUF[schritt];
+  if (schritt === ABLAUF.length - 1) return beenden();
+  if (a.w === "tipp" || a.w > 0) {
+    wartet = true; weiterWunsch = false; spiele(a.s, true);
+    if (a.w !== "tipp") { const s = schritt; auto = setTimeout(() => { if (wartet && schritt === s) abschnitt(s + 1); }, a.w * 1000); }
+  } else abschnitt(schritt + 1);
+}
+// Die Warteschleife endet immer genau auf dem Bild, mit dem der naechste Filmteil beginnt:
+// nach dem geheimen Tipp laeuft sie noch bis zu ihrem Ende, dann geht es nahtlos weiter.
+let weiterWunsch = false;
+[v1, v2].forEach(v => v.addEventListener("ended", () => {
+  if (v !== vorn || wechselt) return;
+  if (wartet) { if (weiterWunsch) { weiterWunsch = false; abschnitt(schritt + 1); } }
+  else if (!v.loop) nachAbschnitt();
+}));
+
+$("annehmen").onclick = () => {
+  klingelnStop(); try { klingelEl && klingelEl.pause(); } catch (e) {} zeige("anruf"); start = Date.now(); uhrStart();
+  abschnitt(0);
+};
+$("weiter").onclick = (e) => {   // geheime Stelle rechts (oberhalb der Knopfleiste)
+  e.stopPropagation();
+  if (wartet && !weiterWunsch) { weiterWunsch = true; vorn.loop = false; }
+};
+$("nochmal").onclick = (e) => {  // geheime Stelle links (oberhalb der Knopfleiste)
+  e.stopPropagation();
+  weiterWunsch = false; abschnitt(schritt);
+};
+/* Anrufzeit oben */
+let uhrTimer = null;
+function uhrStart() { clearInterval(uhrTimer); uhrTimer = setInterval(() => { const s = Math.floor((Date.now() - start) / 1000);
+  $("uhr").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }, 500); }
+$("kAuflegen").addEventListener("click", e => { e.stopPropagation(); beenden(); });
+
+let beendet = false;
+function beenden() {
+  if (beendet) return; beendet = true;
+  clearTimeout(auto); clearInterval(uhrTimer);
+  [v1, v2].forEach(v => { try { v.pause(); } catch (e) {} });
+  const s = Math.round((Date.now() - start) / 1000);
+  $("dauer").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  zeige("ende");
+  try { wake && wake.release(); } catch (e) {}
+  // nach ein paar Sekunden "Fenster schliessen": Vollbild verlassen, Fenster schliessen (falls der Browser es erlaubt), sonst bleibt es schwarz
+  setTimeout(() => {
+    try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+    zeige("schwarz");
+    try { window.close(); } catch (e) {}
+  }, 4000);
+}
+/* nach dem Anruf: 2 Sekunden lang gedrueckt halten = zurueck zur Startseite */
+let halte = null;
+$("schwarz").addEventListener("pointerdown", () => { if (typeof beendet !== "undefined" && beendet) halte = setTimeout(() => location.href = "../index.html", 2000); });
+["pointerup","pointerleave","pointercancel"].forEach(e => $("schwarz").addEventListener(e, () => clearTimeout(halte)));
+</script>
+</body>
+</html>
