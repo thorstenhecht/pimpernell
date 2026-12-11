@@ -152,16 +152,11 @@
 const $ = id => document.getElementById(id);
 /* Ablauf: w = "tipp" -> Warteschleife bis zum geheimen Tipp; w = Zahl -> Warteschleife so viele Sekunden, dann automatisch weiter */
 const ABLAUF = [
-  { v: "f1", w: "tipp", s: "w1" },   // Begruessung
-  { v: "f2", w: "auto", s: "w2" },   // Ankuendigung Schwur, kurze Pause zum Handheben
-  { v: "f3", w: "auto", s: "w3" },   // Zeile 1
-  { v: "f4", w: "auto", s: "w4" },   // Zeile 2
-  { v: "f5", w: "auto", s: "w5" },   // Zeile 3
-  { v: "f6", w: "auto", s: "w6" },   // Zeile 4
-  { v: "f7", w: "liste" },           // Schriftrolle -> Namen
+  { v: "f1", w: "tipp", s: "w1" },   // Begruessung -> warten, bis alle da sind
+  { v: "f2", w: "liste" },           // Schwur (Pausen sind im Video) und Schriftrolle -> Namen
   { v: "f8", w: 0 },                  // Ernennung und Abschied
 ];
-const WARTEN = ["w1","w2","w3","w4","w5","w6"];
+const WARTEN = ["w1"];
 const url = n => "video/" + n + ".mp4";
 
 /* alles vorladen, damit im Anruf nichts haengt */
@@ -179,9 +174,14 @@ da.add("Bastian");
 KINDER.forEach(n => { const b = document.createElement("button"); b.textContent = anzeige(n); b.className = da.has(n) ? "an" : "";
   b.onclick = () => { if (n === "Bastian") return; da.has(n) ? da.delete(n) : da.add(n); b.classList.toggle("an"); localStorage.setItem("anwesend", JSON.stringify([...da])); };
   $("kinder").appendChild(b); });
-const namenRoh = {}, namenBild = {};
-KINDER.forEach(n => { fetch("namen/" + n.toLowerCase() + ".mp3?v=" + Date.now()).then(r => r.arrayBuffer()).then(b => namenRoh[n] = b).catch(() => {});
-  const i = new Image(); i.src = "namen/" + n.toLowerCase() + ".png?v=" + Date.now(); namenBild[n] = i; });
+const namenTon = {}, namenBild = {};
+KINDER.forEach(n => { const pfad = "namen/" + n.toLowerCase();
+  namenTon[n] = pfad + ".mp3";
+  fetch(pfad + ".mp3").then(r => r.blob()).then(b => namenTon[n] = URL.createObjectURL(b)).catch(() => {});
+  const i = new Image(); i.src = pfad + ".png?v=" + Date.now(); namenBild[n] = i; });
+const sprecher = new Audio(); sprecher.preload = "auto";
+function sprecherFrei() {             // muss im Fingertipp passieren, danach darf das Element jederzeit sprechen
+  sprecher.src = namenTon.Bastian; sprecher.muted = true; sprecher.play().then(() => { sprecher.pause(); sprecher.muted = false; }).catch(() => {}); }
 
 /* ---------------- goldene Liste: ein Name nach dem anderen, mit Sternenstaub ---------------- */
 let listenLauf = 0, funkenAn = false;
@@ -243,8 +243,7 @@ function nameMalen(img, x0, y0, w, h, front, gehen) {
 function kopf(x, y, r) { fx.globalAlpha = .95; fx.drawImage(PUNKTE[1], x - r, y - r, 2 * r, 2 * r);
   const s = r * .75; fx.drawImage(STERNE[3], x - s, y - s, 2 * s, 2 * s); fx.globalAlpha = 1; }
 
-async function nameSagen(n) { try { const p = await ac.decodeAudioData(namenRoh[n].slice(0)); const q = ac.createBufferSource();
-  q.buffer = p; q.connect(ac.destination); q.start(); } catch (e) {} }
+function nameSagen(n) { try { sprecher.pause(); sprecher.src = namenTon[n]; sprecher.muted = false; sprecher.volume = 1; sprecher.play().catch(() => {}); } catch (e) {} }
 function listeWeg() { listenLauf++; funkenAn = false; teilchen = []; fx.clearRect(0, 0, B, HOCH); $("liste").classList.remove("da"); $("gold").classList.remove("da"); }
 function listeZeigen() {
   const lauf = ++listenLauf;
@@ -311,6 +310,7 @@ let wake = null, vibTimer = null;
 
 let klingelEl = null;
 $("los").onclick = async () => {
+  sprecherFrei();
   // zuerst (noch im Tipp) den Klingelton starten - stumm und in Schleife. Beim Anruf wird er nur noch laut gestellt,
   // dafuer braucht das Handy keine neue Freigabe mehr.
   klingelEl = new Audio("ton/klingeln.mp3"); klingelEl.loop = true; klingelEl.muted = true; klingelEl.volume = 0;
@@ -460,9 +460,9 @@ if (location.search.includes("probe")) {
   const k = document.createElement("button"); k.textContent = "Nur die Namen ansehen"; k.id = "probe";
   k.style.cssText = "background:#8a6414;color:#fff;border:0;border-radius:30px;font-size:19px;padding:14px 30px";
   $("vorbereitung").insertBefore(k, $("vorbereitung").children[1]);
-  k.onclick = () => { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+  k.onclick = () => { sprecherFrei(); ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
     try { document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
-    zeige("anruf"); start = Date.now(); uhrStart(); schritt = 6; listeZeigen(); };
+    zeige("anruf"); start = Date.now(); uhrStart(); schritt = 1; listeZeigen(); };
 }
 </script>
 </body>
